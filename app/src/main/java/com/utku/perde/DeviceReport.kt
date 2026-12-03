@@ -38,6 +38,23 @@ object DeviceReport {
             appendLine("google_play_store=${installed(ctx, "com.android.vending")}")
         }
 
+        section("KERNEL") { appendLine(readFile("/proc/version")) }
+
+        section("MEMINFO") { appendLine(readFile("/proc/meminfo")) }
+
+        section("PARTITIONS") {
+            appendLine(readFile("/proc/partitions"))
+            appendLine("--- /dev/block/by-name ---")
+            val dir = File("/dev/block/by-name")
+            val entries = runCatching { dir.listFiles()?.sortedBy { it.name } }.getOrNull()
+            if (entries.isNullOrEmpty()) appendLine("(listelenemedi)")
+            else entries.forEach { f ->
+                appendLine("${f.name} -> " + runCatching { f.canonicalPath }.getOrDefault("?"))
+            }
+        }
+
+        section("MOUNTS") { appendLine(readFile("/proc/mounts")) }
+
         section("CPUINFO") {
             appendLine(runCatching { File("/proc/cpuinfo").readText() }.getOrElse { "okunamadı: $it" })
         }
@@ -81,6 +98,9 @@ object DeviceReport {
             }
         }
     }
+
+    private fun readFile(path: String): String =
+        runCatching { File(path).readText() }.getOrElse { "okunamadı: $it" }
 
     private fun installed(ctx: Context, pkg: String): Boolean =
         runCatching { ctx.packageManager.getPackageInfo(pkg, 0); true }.getOrDefault(false)
