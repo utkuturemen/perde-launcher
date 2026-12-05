@@ -410,8 +410,9 @@ class MainActivity : Activity() {
         }
 
         val ip = localIpv4()
+        val port = WebServer.port
         panelStatus.visibility = if (ip != null) View.VISIBLE else View.GONE
-        panelStatus.text = "Panel  $ip:${WebServer.PORT}"
+        panelStatus.text = if (port > 0) "Panel  http://$ip:$port" else "Panel başlatılamadı"
     }
 
     // ---------- Helpers ----------

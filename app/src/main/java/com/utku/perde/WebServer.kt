@@ -21,7 +21,11 @@ import kotlin.concurrent.thread
  */
 object WebServer {
 
-    const val PORT = 8080
+    private val CANDIDATE_PORTS = listOf(8080, 8090, 8888, 9090, 18080)
+
+    /** Port the panel is actually listening on, or 0 if it could not start. */
+    @Volatile var port: Int = 0
+        private set
     private const val MAX_UPLOAD = 400L * 1024 * 1024
 
     @Volatile private var server: ServerSocket? = null
@@ -38,7 +42,12 @@ object WebServer {
         if (server != null) return
         app = ctx.applicationContext
         thread(isDaemon = true, name = "perde-web") {
-            val ss = runCatching { ServerSocket(PORT) }.getOrNull() ?: return@thread
+            var ss: ServerSocket? = null
+            for (p in CANDIDATE_PORTS) {
+                ss = runCatching { ServerSocket(p) }.getOrNull()
+                if (ss != null) { port = p; break }
+            }
+            if (ss == null) return@thread
             server = ss
             while (!ss.isClosed) {
                 val socket = runCatching { ss.accept() }.getOrNull() ?: break
@@ -48,6 +57,7 @@ object WebServer {
                 }
             }
             server = null
+            port = 0
         }
     }
 

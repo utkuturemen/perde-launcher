@@ -65,7 +65,7 @@ class DiagnosticsActivity : Activity() {
 
         val ip = localIpv4()
         status.text = if (ip != null) {
-            "Rapor bilgisayardan ya da tabletten:  http://$ip:${WebServer.PORT}/report"
+            "Rapor bilgisayardan ya da tabletten:  http://$ip:${WebServer.port}/report"
         } else {
             "Ağ bağlantısı yok. Wi‑Fi'ye bağlanıp bu ekranı tekrar aç."
         }
