@@ -291,7 +291,7 @@ class MainActivity : Activity() {
 
     private fun onQuick(action: QuickAction) {
         when (action.id) {
-            "settings" -> startActivity(Intent(this, SettingsActivity::class.java))
+            "settings" -> openSettings()
             "wifi" -> if (!startComponent(LUMINA, "$LUMINA.activity.WifiActivity") &&
                 !start(Intent(Settings.ACTION_WIFI_SETTINGS))) openSettings()
             "bt" -> if (!startComponent(LUMINA, "$LUMINA.activity.BluetoothActivity") &&
