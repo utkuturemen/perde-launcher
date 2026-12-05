@@ -51,6 +51,18 @@ class SettingsActivity : Activity() {
             setPadding(Look.dp(this@SettingsActivity, 6), 0, 0, Look.dp(this@SettingsActivity, 6))
         })
 
+        // ---------- Projector's own screens ----------
+        column.addView(sectionTitle("PROJEKTÖR EKRANLARI"))
+        column.addView(tvRow("Görüntü, trapez ve odak", "›", onClick = {
+            open(Intent().setClassName("com.htc.luminaos", "com.htc.luminaos.activity.MainSettingActivity"))
+        }).first)
+        column.addView(tvRow("Wi‑Fi", "›", onClick = {
+            open(Intent().setClassName("com.htc.luminaos", "com.htc.luminaos.activity.WifiActivity"))
+        }).first)
+        column.addView(tvRow("Bluetooth", "›", onClick = {
+            open(Intent().setClassName("com.htc.luminaos", "com.htc.luminaos.activity.BluetoothActivity"))
+        }).first)
+
         // ---------- Look ----------
         column.addView(sectionTitle("GÖRÜNÜM"))
         column.addView(cycleRow("Vurgu rengi", Look.ACCENT_NAMES, prefs.accent) { prefs.accent = it })
@@ -94,9 +106,6 @@ class SettingsActivity : Activity() {
         column.addView(tvRow("Güncellemeleri şimdi denetle", "", onClick = ::checkUpdateNow).first)
         column.addView(tvRow("Cihaz tanılama", "", onClick = {
             startActivity(Intent(this, DiagnosticsActivity::class.java))
-        }).first)
-        column.addView(tvRow("Projektör ayarları (LuminaOS)", "", onClick = {
-            open(Intent().setClassName("com.htc.luminaos", "com.htc.luminaos.activity.MainSettingActivity"))
         }).first)
         column.addView(tvRow("Android sistem ayarları", "", onClick = {
             open(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
