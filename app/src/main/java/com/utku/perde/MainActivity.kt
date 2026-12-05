@@ -256,9 +256,9 @@ class MainActivity : Activity() {
 
     private fun onQuick(action: QuickAction) {
         when (action.id) {
-            "settings" -> openOr(Intent(Settings.ACTION_SETTINGS))
-            "wifi" -> openOr(Intent(Settings.ACTION_WIFI_SETTINGS), Intent(Settings.ACTION_SETTINGS))
-            "bt" -> openOr(Intent(Settings.ACTION_BLUETOOTH_SETTINGS), Intent(Settings.ACTION_SETTINGS))
+            "settings" -> openSettings()
+            "wifi" -> if (!start(Intent(Settings.ACTION_WIFI_SETTINGS))) openSettings()
+            "bt" -> if (!start(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))) openSettings()
             "clean" -> cleanMemory()
             else -> openAssigned(action)
         }
@@ -269,21 +269,41 @@ class MainActivity : Activity() {
             action.keywords != null -> pickAppFor(action)
             action.id == "settings" -> {
                 val items = arrayOf(
-                    "Güncellemeleri denetle", "Cihaz tanılama", "Android sistem ayarları",
-                    "Cihaz bilgisi", "Geliştirici seçenekleri",
+                    "Ayarlar uygulamasını seç", "Güncellemeleri denetle", "Cihaz tanılama",
+                    "Android sistem ayarları", "Cihaz bilgisi", "Geliştirici seçenekleri",
                 )
                 dialog().setTitle("Gelişmiş ayarlar")
                     .setItems(items) { _, i ->
                         when (i) {
-                            0 -> checkForUpdate(silent = false)
-                            1 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
-                            2 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
-                            3 -> openOr(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
-                            4 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                            0 -> pickAppFor(settingsAction)
+                            1 -> checkForUpdate(silent = false)
+                            2 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
+                            3 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
+                            4 -> openOr(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                            5 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
                         }
                     }.show()
             }
         }
+    }
+
+    /** Picker target for "which app is this projector's settings?" */
+    private val settingsAction = QuickAction(
+        "settings", "Ayarlar", R.drawable.ic_settings,
+        listOf("ayarlar", "settings", "setting", "tvsettings", "ayar"),
+    )
+
+    /**
+     * The projector's own settings app first (user-chosen, then the standard
+     * intent, then a name match); if none works, let the user pick it once.
+     */
+    private fun openSettings() {
+        prefs.shortcutApp("settings")?.takeIf { pkg -> apps.any { it.pkg == pkg } }
+            ?.let { launchPackage(it); return }
+        if (start(Intent(Settings.ACTION_SETTINGS))) return
+        detect(settingsAction.keywords.orEmpty())?.let { launchPackage(it); return }
+        toast("Ayarlar uygulamasını bir kez seçmen gerekiyor")
+        pickAppFor(settingsAction)
     }
 
     private fun openAssigned(action: QuickAction) {
