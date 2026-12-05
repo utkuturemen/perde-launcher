@@ -34,4 +34,29 @@ class Prefs(ctx: Context) {
     fun shortcutApp(id: String): String? = sp.getString("sc_$id", null)
 
     fun setShortcutApp(id: String, pkg: String) = sp.edit().putString("sc_$id", pkg).apply()
+
+    var accent: Int
+        get() = sp.getInt("accent", 0)
+        set(value) = sp.edit().putInt("accent", value).apply()
+
+    var columns: Int
+        get() = sp.getInt("columns", 6)
+        set(value) = sp.edit().putInt("columns", value).apply()
+
+    var showLabels: Boolean
+        get() = sp.getBoolean("labels", true)
+        set(value) = sp.edit().putBoolean("labels", value).apply()
+
+    var autoUpdate: Boolean
+        get() = sp.getBoolean("auto_update", true)
+        set(value) = sp.edit().putBoolean("auto_update", value).apply()
+
+    var hidden: Set<String>
+        get() = sp.getStringSet("hidden", emptySet()).orEmpty().toSet()
+        set(value) = sp.edit().putStringSet("hidden", value).apply()
+
+    /** Wall-clock time the sleep timer fires, or 0 when off. */
+    var sleepAt: Long
+        get() = sp.getLong("sleep_at", 0)
+        set(value) = sp.edit().putLong("sleep_at", value).apply()
 }

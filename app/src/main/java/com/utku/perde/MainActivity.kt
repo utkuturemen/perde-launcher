@@ -133,11 +133,12 @@ class MainActivity : Activity() {
 
         reloadApps()
         WebServer.start(this)
-        checkForUpdate(silent = true)
+        if (prefs.autoUpdate) checkForUpdate(silent = true)
     }
 
     override fun onResume() {
         super.onResume()
+        applyLook()
         handler.post(ticker)
     }
 
@@ -163,6 +164,25 @@ class MainActivity : Activity() {
         goTop()
     }
 
+    /** Apply Perde settings: accent, grid columns, labels, hidden apps. */
+    private fun applyLook() {
+        val cols = prefs.columns.coerceIn(5, 7)
+        val contentPx = resources.displayMetrics.widthPixels - Look.dp(this, 80)
+        val cardPx = contentPx / cols - Look.dp(this, 16)
+        (findViewById<RecyclerView>(R.id.app_grid).layoutManager as? GridLayoutManager)?.spanCount = cols
+        for (adapter in listOf(gridAdapter, favAdapter)) {
+            adapter.itemWidthPx = cardPx
+            adapter.showLabels = prefs.showLabels
+        }
+        for (i in 0 until shortcutBar.childCount) {
+            shortcutBar.getChildAt(i).background = Look.focusBackground(this)
+        }
+        if (apps.isNotEmpty()) {
+            gridAdapter.items = apps.filter { it.pkg !in prefs.hidden }
+            refreshFavorites()
+        }
+    }
+
     private fun goTop() {
         scroll.smoothScrollTo(0, 0)
         focusStart()
@@ -185,7 +205,7 @@ class MainActivity : Activity() {
                     prefs.favorites = AppRepository.DEFAULT_FAVORITES.filter { it in installed }
                     prefs.initialized = true
                 }
-                gridAdapter.items = list
+                gridAdapter.items = list.filter { it.pkg !in prefs.hidden }
                 refreshFavorites()
                 if (firstLoad) {
                     firstLoad = false
@@ -232,6 +252,11 @@ class MainActivity : Activity() {
         } else {
             actions += "Favorilere ekle" to { prefs.addFavorite(app.pkg); refreshFavorites() }
         }
+        actions += "Ana ekranda gizle" to {
+            prefs.hidden = prefs.hidden + app.pkg
+            gridAdapter.items = apps.filter { it.pkg !in prefs.hidden }
+            toast("Gizlendi. Perde ayarlarından geri açabilirsin.")
+        }
         actions += "Uygulama bilgisi" to {
             openOr(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${app.pkg}")))
         }
@@ -272,7 +297,7 @@ class MainActivity : Activity() {
             "bt" -> if (!startComponent(LUMINA, "$LUMINA.activity.BluetoothActivity") &&
                 !start(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))) openSettings()
             "clean" -> cleanMemory()
-            "perde" -> showPerdeMenu()
+            "perde" -> startActivity(Intent(this, QuickPanelActivity::class.java))
             else -> openAssigned(action)
         }
     }
@@ -293,25 +318,26 @@ class MainActivity : Activity() {
     /** Perde's own menu: updates, diagnostics, hidden Android settings. */
     private fun showPerdeMenu() {
         val items = arrayOf(
-            "Ayarlar uygulamasını seç", "Güncellemeleri denetle", "Cihaz tanılama",
+            "Perde ayarları", "Ayarlar uygulamasını seç", "Güncellemeleri denetle", "Cihaz tanılama",
             "Android sistem ayarları", "Geliştirici modunu aç (yapı numarası)",
             "Geliştirici seçenekleri",
         )
         dialog().setTitle("Perde ${versionLabel()}")
             .setItems(items) { _, i ->
                 when (i) {
-                    0 -> pickAppFor(settingsAction)
-                    1 -> checkForUpdate(silent = false)
-                    2 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
-                    3 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
-                    4 -> {
+                    0 -> startActivity(Intent(this, SettingsActivity::class.java))
+                    1 -> pickAppFor(settingsAction)
+                    2 -> checkForUpdate(silent = false)
+                    3 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
+                    4 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
+                    5 -> {
                         openOr(
                             Intent().setClassName("com.android.settings", "com.android.settings.Settings\$MyDeviceInfoActivity"),
                             Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
                         )
                         toast("Aşağıdaki \"Yapı numarası\" satırına 7 kez OK'a bas")
                     }
-                    5 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                    6 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
                 }
             }.show()
     }

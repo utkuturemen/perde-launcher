@@ -58,6 +58,12 @@ object PanelPage {
   </section>
 
   <section>
+    <h2>ADB izin komutu</h2>
+    <p class="hint">Perde ayarlarındaki animasyon, ekran koruyucu ve uyku özellikleri için bilgisayarda bir kez çalıştır.</p>
+    <code style="display:block;white-space:pre-wrap;word-break:break-all;background:#0F1524;padding:12px;border-radius:10px;font-size:13px">GRANT_COMMAND_PLACEHOLDER</code>
+  </section>
+
+  <section>
     <h2>Cihaz raporu</h2>
     <p class="hint">Donanım, sistem ayarları ve kumanda tuşları. Kaydedip Claude'a gönderebilirsin.</p>
     <a href="/report" target="_blank">Raporu aç</a>
@@ -109,5 +115,5 @@ fetch('/apps').then(r => r.json()).then(list => { apps = list; render(); })
 </script>
 </body>
 </html>
-""".trimIndent()
+""".trimIndent().replace("GRANT_COMMAND_PLACEHOLDER", SystemTweaks.GRANT_COMMAND.replace("\"", "&quot;"))
 }

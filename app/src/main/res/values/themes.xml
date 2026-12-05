@@ -6,6 +6,13 @@
         <item name="android:windowAnimationStyle">@android:style/Animation.Activity</item>
     </style>
 
+    <style name="Theme.Perde.Panel" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.Translucent</item>
+        <item name="android:colorAccent">@color/accent</item>
+    </style>
+
     <style name="SectionTitle">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

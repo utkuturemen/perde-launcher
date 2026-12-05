@@ -14,6 +14,10 @@ class AppAdapter(
     private val onLongClick: (AppEntry) -> Unit,
 ) : RecyclerView.Adapter<AppAdapter.Holder>() {
 
+    /** Card width in px (0 = layout default) and whether to show app names. */
+    var itemWidthPx: Int = 0
+    var showLabels: Boolean = true
+
     var items: List<AppEntry> = emptyList()
         @SuppressLint("NotifyDataSetChanged")
         set(value) {
@@ -45,6 +49,10 @@ class AppAdapter(
             holder.icon.setImageDrawable(app.icon)
         }
         holder.label.text = app.label
+        holder.label.visibility = if (showLabels) View.VISIBLE else View.GONE
+        if (itemWidthPx > 0 && holder.itemView.layoutParams.width != itemWidthPx) {
+            holder.itemView.layoutParams = holder.itemView.layoutParams.apply { width = itemWidthPx }
+        }
         holder.itemView.setOnClickListener { onClick(app) }
         holder.itemView.setOnLongClickListener { onLongClick(app); true }
         holder.itemView.setOnKeyListener(menuKey { onLongClick(app) })
