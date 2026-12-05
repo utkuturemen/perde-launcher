@@ -29,6 +29,15 @@ import java.util.Locale
 import java.util.concurrent.Executors
 import kotlin.math.max
 
+/** Stock LuminaOS (Hotack) firmware on the HY310X. */
+private const val LUMINA = "com.htc.luminaos"
+
+/** Exported activities found in the device report for each quick action. */
+private val KNOWN_TARGETS = mapOf(
+    "input" to ("com.softwinner.vis" to "com.softwinner.vis.VideoInputActivity"),
+    "mirror" to ("com.android.toofifi" to "com.android.toofifi.ui.activity.MainActivity"),
+)
+
 class MainActivity : Activity() {
 
     /** A tile in the quick bar. [keywords] != null means it opens a user-chosen app. */
@@ -257,8 +266,10 @@ class MainActivity : Activity() {
     private fun onQuick(action: QuickAction) {
         when (action.id) {
             "settings" -> openSettings()
-            "wifi" -> if (!start(Intent(Settings.ACTION_WIFI_SETTINGS))) openSettings()
-            "bt" -> if (!start(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))) openSettings()
+            "wifi" -> if (!startComponent(LUMINA, "$LUMINA.activity.WifiActivity") &&
+                !start(Intent(Settings.ACTION_WIFI_SETTINGS))) openSettings()
+            "bt" -> if (!startComponent(LUMINA, "$LUMINA.activity.BluetoothActivity") &&
+                !start(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))) openSettings()
             "clean" -> cleanMemory()
             else -> openAssigned(action)
         }
@@ -270,7 +281,8 @@ class MainActivity : Activity() {
             action.id == "settings" -> {
                 val items = arrayOf(
                     "Ayarlar uygulamasını seç", "Güncellemeleri denetle", "Cihaz tanılama",
-                    "Android sistem ayarları", "Cihaz bilgisi", "Geliştirici seçenekleri",
+                    "Android sistem ayarları", "Geliştirici modunu aç (yapı numarası)",
+                    "Geliştirici seçenekleri",
                 )
                 dialog().setTitle("Gelişmiş ayarlar")
                     .setItems(items) { _, i ->
@@ -279,13 +291,22 @@ class MainActivity : Activity() {
                             1 -> checkForUpdate(silent = false)
                             2 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
                             3 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
-                            4 -> openOr(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
+                            4 -> {
+                                openOr(
+                                    Intent().setClassName("com.android.settings", "com.android.settings.Settings\$MyDeviceInfoActivity"),
+                                    Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
+                                )
+                                toast("Aşağıdaki \"Yapı numarası\" satırına 7 kez OK'a bas")
+                            }
                             5 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
                         }
                     }.show()
             }
         }
     }
+
+    private fun startComponent(pkg: String, cls: String): Boolean =
+        start(Intent(Intent.ACTION_MAIN).setClassName(pkg, cls))
 
     /** Picker target for "which app is this projector's settings?" */
     private val settingsAction = QuickAction(
@@ -300,6 +321,7 @@ class MainActivity : Activity() {
     private fun openSettings() {
         prefs.shortcutApp("settings")?.takeIf { pkg -> apps.any { it.pkg == pkg } }
             ?.let { launchPackage(it); return }
+        if (startComponent(LUMINA, "$LUMINA.activity.MainSettingActivity")) return
         if (start(Intent(Settings.ACTION_SETTINGS))) return
         detect(settingsAction.keywords.orEmpty())?.let { launchPackage(it); return }
         toast("Ayarlar uygulamasını bir kez seçmen gerekiyor")
@@ -308,7 +330,9 @@ class MainActivity : Activity() {
 
     private fun openAssigned(action: QuickAction) {
         val saved = prefs.shortcutApp(action.id)?.takeIf { pkg -> apps.any { it.pkg == pkg } }
-        val pkg = saved ?: detect(action.keywords.orEmpty())
+        if (saved != null) { launchPackage(saved); return }
+        KNOWN_TARGETS[action.id]?.let { (pkg, cls) -> if (startComponent(pkg, cls)) return }
+        val pkg = detect(action.keywords.orEmpty())
         if (pkg != null) launchPackage(pkg) else pickAppFor(action)
     }
 
