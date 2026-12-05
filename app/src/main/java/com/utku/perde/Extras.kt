@@ -63,13 +63,16 @@ object Wallpaper {
         while (bounds.outWidth / (sample * 2) >= 1920 || bounds.outHeight / (sample * 2) >= 1080) sample *= 2
         val opts = BitmapFactory.Options().apply { inSampleSize = sample }
         val decoded = BitmapFactory.decodeFile(raw.path, opts) ?: return false
-        val scale = minOf(1f, maxOf(1920f / decoded.width, 1080f / decoded.height))
-        val bmp = if (scale < 1f) {
-            Bitmap.createScaledBitmap(decoded, (decoded.width * scale).toInt(), (decoded.height * scale).toInt(), true)
-        } else decoded
+        // Centre-crop to 16:9 so the picture fills the screen without stretching.
+        val w = decoded.width
+        val h = decoded.height
+        val cropW: Int
+        val cropH: Int
+        if (w * 9 > h * 16) { cropH = h; cropW = h * 16 / 9 } else { cropW = w; cropH = w * 9 / 16 }
+        val cropped = Bitmap.createBitmap(decoded, (w - cropW) / 2, (h - cropH) / 2, cropW, cropH)
+        val bmp = if (cropW > 1920) Bitmap.createScaledBitmap(cropped, 1920, 1080, true) else cropped
         file(ctx).outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        if (bmp !== decoded) bmp.recycle()
-        decoded.recycle()
+        listOf(bmp, cropped, decoded).distinct().forEach { it.recycle() }
         true
     }.getOrDefault(false)
 
