@@ -62,6 +62,19 @@ class SettingsActivity : Activity() {
             prefs.showLabels = it == 0
         })
         column.addView(tvRow("Gizli uygulamalar", "${prefs.hidden.size} gizli", onClick = ::editHidden).first)
+        column.addView(tvRow(
+            "Arka plan fotoğrafı",
+            if (Wallpaper.file(this).exists()) "Var · OK ile kaldır" else "Web panelinden yükle",
+            onClick = {
+                if (Wallpaper.file(this).exists()) { Wallpaper.clear(this); render() }
+            },
+        ).first)
+        column.addView(cycleRow("Açılışta", BootAction.NAMES, prefs.bootAction) { prefs.bootAction = it })
+        column.addView(tvRow(
+            "\"Devam et\" satırı",
+            if (Recents.allowed(this)) "Etkin" else "ADB izni gerekli",
+            onClick = { if (!Recents.allowed(this)) showGrantHelp() },
+        ).first)
 
         // ---------- Projector ----------
         column.addView(sectionTitle("PROJEKTÖR"))

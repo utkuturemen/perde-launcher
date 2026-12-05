@@ -59,4 +59,17 @@ class Prefs(ctx: Context) {
     var sleepAt: Long
         get() = sp.getLong("sleep_at", 0)
         set(value) = sp.edit().putLong("sleep_at", value).apply()
+
+    var lastApp: String?
+        get() = sp.getString("last_app", null)
+        set(value) = sp.edit().putString("last_app", value).apply()
+
+    var lastBoot: Int
+        get() = sp.getInt("last_boot", -1)
+        set(value) = sp.edit().putInt("last_boot", value).apply()
+
+    /** Index into [BootAction.NAMES]. */
+    var bootAction: Int
+        get() = sp.getInt("boot_action", 0)
+        set(value) = sp.edit().putInt("boot_action", value).apply()
 }

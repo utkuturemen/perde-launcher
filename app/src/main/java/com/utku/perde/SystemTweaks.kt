@@ -15,6 +15,7 @@ object SystemTweaks {
     const val GRANT_COMMAND =
         "adb shell \"pm grant com.utku.perde android.permission.WRITE_SECURE_SETTINGS; " +
             "appops set com.utku.perde WRITE_SETTINGS allow; " +
+            "appops set com.utku.perde GET_USAGE_STATS allow; " +
             "dpm set-active-admin com.utku.perde/.SleepAdmin\""
 
     private const val OWN_DREAM = "com.utku.perde/com.utku.perde.PerdeDream"

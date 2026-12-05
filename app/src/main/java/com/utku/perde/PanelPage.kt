@@ -41,6 +41,40 @@ object PanelPage {
   <p class="sub">Projektörü bu sayfadan yönet. Projektörle aynı Wi‑Fi'de olman yeterli.</p>
 
   <section>
+    <h2>Kumanda</h2>
+    <p class="hint" id="st">Durum alınıyor…</p>
+    <div class="row">
+      <button class="ghost" onclick="act('/volume?d=down')">Ses −</button>
+      <button class="ghost" onclick="act('/volume?d=mute')">Sessiz</button>
+      <button class="ghost" onclick="act('/volume?d=up')">Ses +</button>
+    </div>
+    <p class="hint" style="margin-top:14px">Uyku zamanlayıcısı</p>
+    <div class="row">
+      <button class="ghost" onclick="act('/sleep?min=0')">Kapalı</button>
+      <button class="ghost" onclick="act('/sleep?min=15')">15 dk</button>
+      <button class="ghost" onclick="act('/sleep?min=30')">30 dk</button>
+      <button class="ghost" onclick="act('/sleep?min=60')">60 dk</button>
+      <button class="ghost" onclick="act('/sleep?min=90')">90 dk</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="ghost" onclick="act('/clean')">Belleği boşalt</button>
+      <button class="ghost" onclick="if(confirm('Projektörün ekranı kapansın mı?'))act('/screenoff')">Ekranı kapat</button>
+    </div>
+    <div id="msg" style="margin-top:10px;font-size:14px;color:#C9D4FF;min-height:1em"></div>
+  </section>
+
+  <section>
+    <h2>Arka plan fotoğrafı</h2>
+    <p class="hint">Ana ekranın arkasına koymak için bir fotoğraf seç. Okunabilirlik için hafifçe karartılır.</p>
+    <div class="row">
+      <label class="file" for="wp">Fotoğraf seç</label>
+      <input id="wp" type="file" accept="image/*">
+      <button class="ghost" onclick="act('/wallpaper/clear')">Kaldır</button>
+    </div>
+    <progress id="wpbar" max="100" value="0"></progress>
+  </section>
+
+  <section>
     <h2>Uygulama yükle</h2>
     <p class="hint">Bir .apk dosyası seç. Projektöre gönderilir ve kurulum ekranı projektörde açılır.</p>
     <div class="row">
@@ -84,6 +118,36 @@ document.getElementById('apk').addEventListener('change', e => {
   xhr.upload.onprogress = ev => { if (ev.lengthComputable) bar.value = ev.loaded / ev.total * 100; };
   xhr.onload = () => { status.textContent = xhr.responseText; bar.style.display = 'none'; e.target.value = ''; };
   xhr.onerror = () => { status.textContent = 'Gönderilemedi. Projektör açık ve aynı ağda mı?'; bar.style.display = 'none'; };
+  xhr.send(f);
+});
+
+async function act(url) {
+  const m = document.getElementById('msg');
+  try { const r = await fetch(url, { method: 'POST' }); m.textContent = await r.text(); }
+  catch (e) { m.textContent = 'Projektöre ulaşılamadı'; }
+  refresh();
+}
+async function refresh() {
+  try {
+    const s = await (await fetch('/status')).json();
+    document.getElementById('st').textContent =
+      'Ses: ' + (s.muted ? 'sessiz' : s.volume + '%') +
+      ' · Uyku: ' + (s.sleepLeft ? s.sleepLeft + ' dk' : 'kapalı') +
+      ' · Boş bellek: ' + s.ramFree + ' MB';
+  } catch (e) { document.getElementById('st').textContent = 'Projektöre ulaşılamadı'; }
+}
+refresh(); setInterval(refresh, 5000);
+
+document.getElementById('wp').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const bar = document.getElementById('wpbar');
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', '/wallpaper');
+  bar.style.display = 'block'; bar.value = 0;
+  xhr.upload.onprogress = ev => { if (ev.lengthComputable) bar.value = ev.loaded / ev.total * 100; };
+  xhr.onload = () => { document.getElementById('msg').textContent = xhr.responseText; bar.style.display = 'none'; e.target.value = ''; };
+  xhr.onerror = () => { document.getElementById('msg').textContent = 'Gönderilemedi'; bar.style.display = 'none'; };
   xhr.send(f);
 });
 

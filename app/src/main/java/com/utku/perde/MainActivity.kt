@@ -70,6 +70,10 @@ class MainActivity : Activity() {
     private lateinit var ramStatus: TextView
     private lateinit var panelStatus: TextView
     private lateinit var favAdapter: AppAdapter
+    private lateinit var recentAdapter: AppAdapter
+    private lateinit var recentRow: RecyclerView
+    private lateinit var recentTitle: TextView
+    private var wallpaperStamp = -1L
     private lateinit var gridAdapter: AppAdapter
 
     private val handler = Handler(Looper.getMainLooper())
@@ -80,6 +84,7 @@ class MainActivity : Activity() {
     private val ticker = object : Runnable {
         override fun run() {
             updateStatus()
+            applyWallpaper()
             handler.postDelayed(this, 3000)
         }
     }
@@ -109,6 +114,13 @@ class MainActivity : Activity() {
         favRow.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
         favRow.adapter = favAdapter
         favRow.itemAnimator = null
+
+        recentRow = findViewById(R.id.recent_row)
+        recentTitle = findViewById(R.id.recent_title)
+        recentAdapter = AppAdapter(::launch, ::showAppMenu)
+        recentRow.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
+        recentRow.adapter = recentAdapter
+        recentRow.itemAnimator = null
 
         gridAdapter = AppAdapter(::launch, ::showAppMenu)
         val grid = findViewById<RecyclerView>(R.id.app_grid)
@@ -170,7 +182,9 @@ class MainActivity : Activity() {
         val contentPx = resources.displayMetrics.widthPixels - Look.dp(this, 80)
         val cardPx = contentPx / cols - Look.dp(this, 16)
         (findViewById<RecyclerView>(R.id.app_grid).layoutManager as? GridLayoutManager)?.spanCount = cols
-        for (adapter in listOf(gridAdapter, favAdapter)) {
+        applyWallpaper()
+        if (apps.isNotEmpty()) refreshRecents()
+        for (adapter in listOf(gridAdapter, favAdapter, recentAdapter)) {
             adapter.itemWidthPx = cardPx
             adapter.showLabels = prefs.showLabels
         }
@@ -180,6 +194,49 @@ class MainActivity : Activity() {
         if (apps.isNotEmpty()) {
             gridAdapter.items = apps.filter { it.pkg !in prefs.hidden }
             refreshFavorites()
+        }
+    }
+
+    private fun refreshRecents() {
+        val launchable = apps.map { it.pkg }.toSet()
+        executor.execute {
+            val pkgs = Recents.packages(applicationContext, launchable)
+            handler.post {
+                val byPkg = apps.associateBy { it.pkg }
+                val items = pkgs.mapNotNull { byPkg[it] }
+                recentAdapter.items = items
+                val vis = if (items.isEmpty()) View.GONE else View.VISIBLE
+                recentRow.visibility = vis
+                recentTitle.visibility = vis
+            }
+        }
+    }
+
+    private fun runBootAction() {
+        when (prefs.bootAction) {
+            1 -> startComponent("com.softwinner.vis", "com.softwinner.vis.VideoInputActivity")
+            2 -> launchPackage("com.google.android.youtube.tv")
+            3 -> prefs.lastApp?.let { launchPackage(it) }
+        }
+    }
+
+    /** Uploaded background photo, dimmed so text stays readable; reloaded only when it changes. */
+    private fun applyWallpaper() {
+        val f = Wallpaper.file(this)
+        val stamp = if (f.exists()) f.lastModified() else 0L
+        if (stamp == wallpaperStamp) return
+        wallpaperStamp = stamp
+        val root = findViewById<View>(R.id.root)
+        val bmp = if (stamp > 0) Wallpaper.load(this) else null
+        root.background = if (bmp == null) {
+            getDrawable(R.drawable.bg_gradient)
+        } else {
+            android.graphics.drawable.LayerDrawable(arrayOf(
+                android.graphics.drawable.BitmapDrawable(resources, bmp).apply {
+                    gravity = android.view.Gravity.FILL
+                },
+                android.graphics.drawable.ColorDrawable(android.graphics.Color.parseColor("#8C0B0F1A")),
+            ))
         }
     }
 
@@ -207,9 +264,11 @@ class MainActivity : Activity() {
                 }
                 gridAdapter.items = list.filter { it.pkg !in prefs.hidden }
                 refreshFavorites()
+                refreshRecents()
                 if (firstLoad) {
                     firstLoad = false
                     favRow.post { focusStart() }
+                    if (BootAction.firstStartThisBoot(this)) runBootAction()
                 }
             }
         }
@@ -223,6 +282,7 @@ class MainActivity : Activity() {
     }
 
     private fun launch(app: AppEntry) {
+        prefs.lastApp = app.pkg
         val intent = Intent(Intent.ACTION_MAIN)
             .setClassName(app.pkg, app.activity)
             .addFlags(Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

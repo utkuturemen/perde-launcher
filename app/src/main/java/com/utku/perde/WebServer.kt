@@ -90,6 +90,28 @@ object WebServer {
                 respond(out, 200, "text/plain; charset=utf-8", reportText())
             method == "POST" && path == "/launch" ->
                 respond(out, 200, "text/plain; charset=utf-8", launch(query["pkg"].orEmpty()))
+            method == "GET" && path == "/status" ->
+                respond(out, 200, "application/json; charset=utf-8", statusJson())
+            method == "POST" && path == "/volume" ->
+                respond(out, 200, "text/plain; charset=utf-8", volume(query["d"].orEmpty()))
+            method == "POST" && path == "/sleep" -> {
+                SleepTimer.set(app, query["min"]?.toIntOrNull() ?: 0)
+                respond(out, 200, "text/plain; charset=utf-8", "Tamam")
+            }
+            method == "POST" && path == "/screenoff" -> {
+                SleepTimer.sleepNow(app)
+                respond(out, 200, "text/plain; charset=utf-8", "Tamam")
+            }
+            method == "POST" && path == "/clean" ->
+                respond(out, 200, "text/plain; charset=utf-8", clean())
+            method == "POST" && path == "/wallpaper" -> {
+                val length = headers["content-length"]?.toLongOrNull() ?: -1
+                respond(out, 200, "text/plain; charset=utf-8", wallpaper(input, length))
+            }
+            method == "POST" && path == "/wallpaper/clear" -> {
+                Wallpaper.clear(app)
+                respond(out, 200, "text/plain; charset=utf-8", "Arka plan kaldırıldı")
+            }
             method == "POST" && path == "/upload" -> {
                 val length = headers["content-length"]?.toLongOrNull() ?: -1
                 respond(out, 200, "text/plain; charset=utf-8", upload(input, length, query["name"].orEmpty()))
@@ -151,6 +173,66 @@ object WebServer {
             app.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             "Açıldı"
         }.getOrElse { "Açılamadı (projektörde ana ekran açıkken dene)" }
+    }
+
+    private fun audio() = app.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+
+    private fun statusJson(): String {
+        val a = audio()
+        val m = android.media.AudioManager.STREAM_MUSIC
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return JSONObject()
+            .put("volume", a.getStreamVolume(m) * 100 / a.getStreamMaxVolume(m).coerceAtLeast(1))
+            .put("muted", a.isStreamMute(m))
+            .put("sleepLeft", SleepTimer.minutesLeft(app))
+            .put("ramFree", mi.availMem / (1024 * 1024))
+            .put("wallpaper", Wallpaper.file(app).exists())
+            .toString()
+    }
+
+    private fun volume(d: String): String {
+        val m = android.media.AudioManager.STREAM_MUSIC
+        val dir = when (d) {
+            "up" -> android.media.AudioManager.ADJUST_RAISE
+            "down" -> android.media.AudioManager.ADJUST_LOWER
+            else -> android.media.AudioManager.ADJUST_TOGGLE_MUTE
+        }
+        audio().adjustStreamVolume(m, dir, android.media.AudioManager.FLAG_SHOW_UI)
+        return "Tamam"
+    }
+
+    private fun clean(): String {
+        val am = app.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        app.packageManager.getInstalledApplications(0)
+            .filter { it.packageName != app.packageName }
+            .forEach { runCatching { am.killBackgroundProcesses(it.packageName) } }
+        val mi = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return "Boş bellek: ${mi.availMem / (1024 * 1024)} MB"
+    }
+
+    private fun wallpaper(input: InputStream, length: Long): String {
+        if (length <= 0) return "Dosya boş"
+        if (length > 40L * 1024 * 1024) return "Fotoğraf çok büyük (en fazla 40 MB)"
+        val raw = File(app.cacheDir, "wallpaper_upload")
+        if (!receive(input, length, raw)) return "Yükleme yarıda kesildi"
+        val ok = Wallpaper.save(app, raw)
+        raw.delete()
+        return if (ok) "Arka plan güncellendi" else "Bu fotoğraf açılamadı (JPEG ya da PNG dene)"
+    }
+
+    private fun receive(input: InputStream, length: Long, target: File): Boolean {
+        target.outputStream().use { fileOut ->
+            val buf = ByteArray(64 * 1024)
+            var remaining = length
+            while (remaining > 0) {
+                val n = input.read(buf, 0, minOf(buf.size.toLong(), remaining).toInt())
+                if (n == -1) return false
+                fileOut.write(buf, 0, n)
+                remaining -= n
+            }
+        }
+        return true
     }
 
     private fun upload(input: InputStream, length: Long, name: String): String {
