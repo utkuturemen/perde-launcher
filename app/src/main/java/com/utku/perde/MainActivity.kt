@@ -58,6 +58,7 @@ class MainActivity : Activity() {
         QuickAction("wifi", "Wi‑Fi", R.drawable.ic_wifi),
         QuickAction("bt", "Bluetooth", R.drawable.ic_bluetooth),
         QuickAction("clean", "Belleği boşalt", R.drawable.ic_bolt),
+        QuickAction("perde", "Perde", R.drawable.ic_launcher),
     )
 
     private lateinit var prefs: Prefs
@@ -271,6 +272,7 @@ class MainActivity : Activity() {
             "bt" -> if (!startComponent(LUMINA, "$LUMINA.activity.BluetoothActivity") &&
                 !start(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))) openSettings()
             "clean" -> cleanMemory()
+            "perde" -> showPerdeMenu()
             else -> openAssigned(action)
         }
     }
@@ -278,35 +280,41 @@ class MainActivity : Activity() {
     private fun onQuickLong(action: QuickAction) {
         when {
             action.keywords != null -> pickAppFor(action)
-            action.id == "settings" -> {
-                val items = arrayOf(
-                    "Ayarlar uygulamasını seç", "Güncellemeleri denetle", "Cihaz tanılama",
-                    "Android sistem ayarları", "Geliştirici modunu aç (yapı numarası)",
-                    "Geliştirici seçenekleri",
-                )
-                dialog().setTitle("Gelişmiş ayarlar")
-                    .setItems(items) { _, i ->
-                        when (i) {
-                            0 -> pickAppFor(settingsAction)
-                            1 -> checkForUpdate(silent = false)
-                            2 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
-                            3 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
-                            4 -> {
-                                openOr(
-                                    Intent().setClassName("com.android.settings", "com.android.settings.Settings\$MyDeviceInfoActivity"),
-                                    Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
-                                )
-                                toast("Aşağıdaki \"Yapı numarası\" satırına 7 kez OK'a bas")
-                            }
-                            5 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
-                        }
-                    }.show()
-            }
+            action.id == "settings" || action.id == "perde" -> showPerdeMenu()
         }
     }
 
+    private fun versionLabel(): String =
+        runCatching { "sürüm " + Updater.installedVersion(this) }.getOrDefault("")
+
     private fun startComponent(pkg: String, cls: String): Boolean =
         start(Intent(Intent.ACTION_MAIN).setClassName(pkg, cls))
+
+    /** Perde's own menu: updates, diagnostics, hidden Android settings. */
+    private fun showPerdeMenu() {
+        val items = arrayOf(
+            "Ayarlar uygulamasını seç", "Güncellemeleri denetle", "Cihaz tanılama",
+            "Android sistem ayarları", "Geliştirici modunu aç (yapı numarası)",
+            "Geliştirici seçenekleri",
+        )
+        dialog().setTitle("Perde ${versionLabel()}")
+            .setItems(items) { _, i ->
+                when (i) {
+                    0 -> pickAppFor(settingsAction)
+                    1 -> checkForUpdate(silent = false)
+                    2 -> startActivity(Intent(this, DiagnosticsActivity::class.java))
+                    3 -> openOr(Intent().setClassName("com.android.settings", "com.android.settings.Settings"))
+                    4 -> {
+                        openOr(
+                            Intent().setClassName("com.android.settings", "com.android.settings.Settings\$MyDeviceInfoActivity"),
+                            Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
+                        )
+                        toast("Aşağıdaki \"Yapı numarası\" satırına 7 kez OK'a bas")
+                    }
+                    5 -> openOr(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                }
+            }.show()
+    }
 
     /** Picker target for "which app is this projector's settings?" */
     private val settingsAction = QuickAction(
