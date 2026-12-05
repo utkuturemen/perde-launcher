@@ -347,7 +347,7 @@ class MainActivity : Activity() {
             handler.post {
                 when {
                     isFinishing -> Unit
-                    latest == null -> if (!silent) toast("Sunucuya ulaşılamadı")
+                    latest == null -> if (!silent) toast("Sunucuya ulaşılamadı: ${Updater.lastError}")
                     latest <= current -> if (!silent) toast("Perde güncel (sürüm $current)")
                     else -> dialog().setTitle("Yeni sürüm var")
                         .setMessage("Perde sürüm $latest hazır (yüklü: $current). Şimdi güncelleyelim mi?")
