@@ -215,7 +215,8 @@ class MainActivity : Activity() {
     private fun runBootAction() {
         when (prefs.bootAction) {
             1 -> startComponent("com.softwinner.vis", "com.softwinner.vis.VideoInputActivity")
-            2 -> launchPackage("com.google.android.youtube.tv")
+            2 -> listOf("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.google.android.youtube.tv")
+                .firstOrNull { pkg -> apps.any { it.pkg == pkg } }?.let { launchPackage(it) }
             3 -> prefs.lastApp?.let { launchPackage(it) }
         }
     }

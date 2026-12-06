@@ -38,7 +38,7 @@ object Recents {
 
 /** What to open right after the projector boots. */
 object BootAction {
-    val NAMES = listOf("Ana ekran", "HDMI", "YouTube", "Son kullanılan uygulama")
+    val NAMES = listOf("Ana ekran", "HDMI", "SmartTube / YouTube", "Son kullanılan uygulama")
 
     /** True once per boot: compares the system boot counter with the last one handled. */
     fun firstStartThisBoot(ctx: Context): Boolean {
