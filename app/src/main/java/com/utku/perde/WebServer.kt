@@ -102,6 +102,12 @@ object WebServer {
                 SleepTimer.sleepNow(app)
                 respond(out, 200, "text/plain; charset=utf-8", "Tamam")
             }
+            method == "POST" && path == "/open" -> {
+                val length = headers["content-length"]?.toLongOrNull() ?: 0
+                val body = if (length in 1..8192) String(readExactly(input, length.toInt()), Charsets.UTF_8) else ""
+                val url = query["url"] ?: body.trim()
+                respond(out, 200, "text/plain; charset=utf-8", openUrl(url))
+            }
             method == "POST" && path == "/clean" ->
                 respond(out, 200, "text/plain; charset=utf-8", clean())
             method == "POST" && path == "/wallpaper" -> {
@@ -200,6 +206,38 @@ object WebServer {
         }
         audio().adjustStreamVolume(m, dir, android.media.AudioManager.FLAG_SHOW_UI)
         return "Tamam"
+    }
+
+    private fun readExactly(input: InputStream, n: Int): ByteArray {
+        val buf = ByteArray(n)
+        var read = 0
+        while (read < n) {
+            val r = input.read(buf, read, n - read)
+            if (r == -1) break
+            read += r
+        }
+        return buf.copyOf(read)
+    }
+
+    private val SMARTTUBE = listOf("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta")
+
+    /** Open a link sent from the phone: YouTube links in SmartTube, the rest in the browser. */
+    private fun openUrl(raw: String): String {
+        val text = raw.trim()
+        // Shared text sometimes carries a title before the link; take the first URL in it.
+        val url = Regex("https?://\\S+").find(text)?.value ?: return "Geçerli bir link bulunamadı"
+        val uri = android.net.Uri.parse(url)
+        val host = uri.host.orEmpty().lowercase()
+        val intent = Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (host.endsWith("youtube.com") || host.endsWith("youtu.be")) {
+            SMARTTUBE.firstOrNull { pkg ->
+                runCatching { app.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+            }?.let { intent.setPackage(it) }
+        }
+        return runCatching {
+            app.startActivity(intent)
+            "Projektörde açılıyor"
+        }.getOrElse { "Açılamadı: ${it.message}" }
     }
 
     private fun clean(): String {

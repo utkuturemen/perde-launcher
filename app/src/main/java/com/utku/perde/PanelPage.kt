@@ -41,6 +41,16 @@ object PanelPage {
   <p class="sub">Projektörü bu sayfadan yönet. Projektörle aynı Wi‑Fi'de olman yeterli.</p>
 
   <section>
+    <h2>Link aç</h2>
+    <p class="hint">Bir video ya da sayfa linkini yapıştır. YouTube linkleri SmartTube'da, diğerleri projektörün tarayıcısında açılır.</p>
+    <input id="link" type="search" placeholder="https://…" autocapitalize="off" autocorrect="off">
+    <div class="row">
+      <button onclick="openLink()">Projektörde aç</button>
+      <button class="ghost" onclick="pasteLink()">Yapıştır ve aç</button>
+    </div>
+  </section>
+
+  <section>
     <h2>Kumanda</h2>
     <p class="hint" id="st">Durum alınıyor…</p>
     <div class="row">
@@ -121,6 +131,25 @@ document.getElementById('apk').addEventListener('change', e => {
   xhr.send(f);
 });
 
+async function sendLink(u) {
+  const m = document.getElementById('msg');
+  try {
+    const r = await fetch('/open', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: u });
+    m.textContent = await r.text();
+  } catch (e) { m.textContent = 'Projektöre ulaşılamadı'; }
+}
+function openLink() {
+  const u = document.getElementById('link').value.trim();
+  if (!u) { document.getElementById('msg').textContent = 'Önce bir link yapıştır'; return; }
+  sendLink(u);
+}
+async function pasteLink() {
+  try {
+    const u = (await navigator.clipboard.readText()).trim();
+    document.getElementById('link').value = u;
+    if (u) sendLink(u);
+  } catch (e) { document.getElementById('msg').textContent = 'Panoya erişilemedi, linki kutuya yapıştır'; }
+}
 async function act(url) {
   const m = document.getElementById('msg');
   try { const r = await fetch(url, { method: 'POST' }); m.textContent = await r.text(); }
