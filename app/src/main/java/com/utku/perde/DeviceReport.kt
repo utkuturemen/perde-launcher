@@ -38,6 +38,8 @@ object DeviceReport {
             appendLine("google_play_store=${installed(ctx, "com.android.vending")}")
         }
 
+        section("HDMI GIRIS (sysfs)") { appendLine(hdmiProbe()) }
+
         section("KERNEL") { appendLine(readFile("/proc/version")) }
 
         section("MEMINFO") { appendLine(readFile("/proc/meminfo")) }
@@ -139,4 +141,24 @@ object DeviceReport {
         p.waitFor()
         out
     }.getOrElse { "çalıştırılamadı: $it" }
+
+    /** Readable sysfs nodes whose path mentions hdmi / hpd / plug: candidates for cable detection. */
+    private fun hdmiProbe(): String = buildString {
+        val roots = listOf("/sys/class", "/sys/devices/platform", "/sys/kernel/debug")
+        val hit = Regex("(?i)hdmi|hpd|hotplug|plug|5v|cable|rx_?status")
+        var count = 0
+        fun walk(dir: File, depth: Int) {
+            if (depth > 4 || count > 300) return
+            val kids = runCatching { dir.listFiles() }.getOrNull() ?: return
+            for (f in kids) {
+                if (count > 300) return
+                if (f.isDirectory) { walk(f, depth + 1); continue }
+                if (!hit.containsMatchIn(f.path)) continue
+                val v = runCatching { f.readText().trim().take(120).replace('\n', ' ') }.getOrNull() ?: continue
+                appendLine("${f.path} = $v"); count++
+            }
+        }
+        roots.forEach { walk(File(it), 0) }
+        if (count == 0) appendLine("(okunabilir dugum bulunamadi)")
+    }
 }

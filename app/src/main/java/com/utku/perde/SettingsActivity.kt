@@ -78,6 +78,9 @@ class SettingsActivity : Activity() {
 
         // ---------- Projector ----------
         column.addView(sectionTitle("PROJEKTÖR"))
+        column.addView(cycleRow("HDMI takılınca otomatik geç", listOf("Açık", "Kapalı"), if (prefs.autoHdmi) 0 else 1) {
+            prefs.autoHdmi = it == 0
+        })
         val secure = SystemTweaks.canWriteSecure(this)
         val animIndex = SystemTweaks.ANIM_STEPS.indexOfFirst { it == SystemTweaks.animationScale(this) }
             .let { if (it < 0) 0 else it }

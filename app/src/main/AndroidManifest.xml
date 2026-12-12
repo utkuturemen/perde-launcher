@@ -20,6 +20,7 @@
         tools:ignore="QueryAllPackagesPermission" />
 
     <application
+        android:name=".PerdeApp"
         android:allowBackup="false"
         android:usesCleartextTraffic="true"
         android:banner="@drawable/banner"

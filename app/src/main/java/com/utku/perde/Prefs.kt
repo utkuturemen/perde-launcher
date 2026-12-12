@@ -72,4 +72,9 @@ class Prefs(ctx: Context) {
     var bootAction: Int
         get() = sp.getInt("boot_action", 0)
         set(value) = sp.edit().putInt("boot_action", value).apply()
+
+    /** Switch to HDMI when a cable is plugged in. */
+    var autoHdmi: Boolean
+        get() = sp.getBoolean("auto_hdmi", true)
+        set(value) = sp.edit().putBoolean("auto_hdmi", value).apply()
 }
