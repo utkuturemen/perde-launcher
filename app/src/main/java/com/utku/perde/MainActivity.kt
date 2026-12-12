@@ -34,7 +34,6 @@ private const val LUMINA = "com.htc.luminaos"
 
 /** Exported activities found in the device report for each quick action. */
 private val KNOWN_TARGETS = mapOf(
-    "input" to ("com.softwinner.vis" to "com.softwinner.vis.VideoInputActivity"),
     "mirror" to ("com.android.toofifi" to "com.android.toofifi.ui.activity.MainActivity"),
 )
 
@@ -214,7 +213,7 @@ class MainActivity : Activity() {
 
     private fun runBootAction() {
         when (prefs.bootAction) {
-            1 -> startComponent("com.softwinner.vis", "com.softwinner.vis.VideoInputActivity")
+            1 -> HdmiActivity.open(this)
             2 -> listOf("com.teamsmart.videomanager.tv", "com.liskovsoft.smarttubetv.beta", "com.google.android.youtube.tv")
                 .firstOrNull { pkg -> apps.any { it.pkg == pkg } }?.let { launchPackage(it) }
             3 -> prefs.lastApp?.let { launchPackage(it) }
@@ -426,6 +425,7 @@ class MainActivity : Activity() {
     private fun openAssigned(action: QuickAction) {
         val saved = prefs.shortcutApp(action.id)?.takeIf { pkg -> apps.any { it.pkg == pkg } }
         if (saved != null) { launchPackage(saved); return }
+        if (action.id == "input") { HdmiActivity.open(this); return }
         KNOWN_TARGETS[action.id]?.let { (pkg, cls) -> if (startComponent(pkg, cls)) return }
         val pkg = detect(action.keywords.orEmpty())
         if (pkg != null) launchPackage(pkg) else pickAppFor(action)

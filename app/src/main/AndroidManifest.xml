@@ -64,6 +64,13 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".HdmiActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+
+        <activity
             android:name=".QuickPanelActivity"
             android:excludeFromRecents="true"
             android:exported="false"

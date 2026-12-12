@@ -36,7 +36,11 @@ object HdmiWatcher {
             override fun onReceive(c: Context, intent: Intent) {
                 val extras = intent.extras?.keySet()?.joinToString { "$it=${intent.extras?.get(it)}" }
                 Log.i(TAG, "broadcast ${intent.action} {$extras}")
-                if (intent.action == ACTION_HOTPLUG && looksPluggedIn(intent)) switchToHdmi(app, "broadcast")
+                if (isInitialStickyBroadcast) return
+                if (intent.action == ACTION_HOTPLUG && looksPluggedIn(intent)) {
+                    val port = intent.extras?.get("device_id")?.toString()
+                    switchToHdmi(app, "broadcast", port?.let { "com.softwinner.vis/.HdmiInputService/HW$it" })
+                }
             }
         }
         runCatching {
@@ -59,7 +63,7 @@ object HdmiWatcher {
                 override fun onInputStateChanged(inputId: String, state: Int) {
                     Log.i(TAG, "inputState $inputId -> $state")
                     if (state == TvInputManager.INPUT_STATE_CONNECTED && isHdmi(tv, inputId)) {
-                        switchToHdmi(app, "tvinput")
+                        switchToHdmi(app, "tvinput", inputId)
                     }
                 }
             }, main)
@@ -84,7 +88,7 @@ object HdmiWatcher {
         }
     }
 
-    private fun switchToHdmi(ctx: Context, why: String) {
+    private fun switchToHdmi(ctx: Context, why: String, inputId: String?) {
         if (!Prefs(ctx).autoHdmi) {
             Log.i(TAG, "plug seen ($why) but auto switch is off")
             return
@@ -92,16 +96,10 @@ object HdmiWatcher {
         val now = SystemClock.elapsedRealtime()
         if (now - lastSwitch < 10_000) return
         lastSwitch = now
-        Log.i(TAG, "switching to HDMI ($why)")
+        Log.i(TAG, "switching to HDMI ($why) $inputId")
         // Give the source a moment to start sending a picture.
         main.postDelayed({
-            runCatching {
-                ctx.startActivity(
-                    Intent(Intent.ACTION_MAIN)
-                        .setClassName("com.softwinner.vis", "com.softwinner.vis.VideoInputActivity")
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                )
-            }.onFailure { Log.w(TAG, "start failed", it) }
+            runCatching { HdmiActivity.open(ctx, inputId) }.onFailure { Log.w(TAG, "start failed", it) }
         }, 1500)
     }
 }

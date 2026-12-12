@@ -72,7 +72,8 @@ class QuickPanelActivity : Activity() {
         }).first)
         panel.addView(tvRow("Belleği boşalt", "", onClick = ::cleanMemory).first)
         panel.addView(tvRow("HDMI'ye geç", "", onClick = {
-            open(Intent().setClassName("com.softwinner.vis", "com.softwinner.vis.VideoInputActivity"))
+            finish()
+            HdmiActivity.open(this)
         }).first)
         panel.addView(tvRow("Projektör ayarları", "", onClick = {
             open(Intent().setClassName("com.htc.luminaos", "com.htc.luminaos.activity.MainSettingActivity"))
