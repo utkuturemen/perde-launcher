@@ -144,7 +144,7 @@ object DeviceReport {
 
     /** Readable sysfs nodes whose path mentions hdmi / hpd / plug: candidates for cable detection. */
     private fun hdmiProbe(): String = buildString {
-        val roots = listOf("/sys/class", "/sys/devices/platform", "/sys/kernel/debug")
+        val roots = listOf("/sys/class", "/sys/devices/platform")
         val hit = Regex("(?i)hdmi|hpd|hotplug|plug|5v|cable|rx_?status")
         var count = 0
         fun walk(dir: File, depth: Int) {
